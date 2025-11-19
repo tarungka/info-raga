@@ -1,0 +1,7 @@
+langchain
+weaviate-client
+cohere
+ragas
+rank_bm25
+sentence-transformers
+Faker
