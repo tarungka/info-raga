@@ -1,7 +1,9 @@
 langchain
-weaviate-client
+chromadb
 cohere
 ragas
 rank_bm25
 sentence-transformers
 Faker
+tiktoken
+langchain-google-genai
