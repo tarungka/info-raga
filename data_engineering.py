@@ -1,10 +1,11 @@
 import json
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
-def load_documents(filepath="documents.json"):
+def load_documents(filepath="evaluation_data.json"):
     """Loads documents from a JSON file."""
     with open(filepath, "r") as f:
-        return json.load(f)
+        data = json.load(f)
+    return [item["fact"] for item in data]
 
 def chunk_documents(documents, chunk_size=512, chunk_overlap=50):
     """Splits documents into chunks using RecursiveCharacterTextSplitter."""

@@ -1,53 +1,71 @@
 import chromadb
 from langchain_chroma import Chroma
-from langchain_community.embeddings import HuggingFaceBgeEmbeddings
+from utils import get_bge_embeddings
 from langchain_core.prompts import ChatPromptTemplate
-from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_core.runnables import RunnablePassthrough
 from langchain_core.output_parsers import StrOutputParser
+from llm import CustomMockLLM
+from langchain_community.retrievers import BM25Retriever
 import os
+import json
+from langchain_core.documents import Document
 
-def get_bge_embeddings(model_name="BAAI/bge-base-en-v1.5", model_kwargs={'device': 'cpu'}, encode_kwargs={'normalize_embeddings': True}):
-    """Initializes and returns BGE embeddings from HuggingFace."""
-    return HuggingFaceBgeEmbeddings(
-        model_name=model_name,
-        model_kwargs=model_kwargs,
-        encode_kwargs=encode_kwargs
-    )
+def get_hybrid_retriever(embeddings, documents):
+    """Creates a hybrid retriever that combines BM25 and Chroma."""
 
-def get_chroma_retriever(collection_name="rag_collection", embeddings=None):
-    """Initializes and returns a Chroma vector store retriever."""
-    client = chromadb.Client()
+    client = chromadb.PersistentClient(path="chroma_db")
     vectorstore = Chroma(
         client=client,
-        collection_name=collection_name,
+        collection_name="rag_collection",
         embedding_function=embeddings
     )
-    return vectorstore.as_retriever()
+    chroma_retriever = vectorstore.as_retriever(search_kwargs={"k": 10})
+    bm25_retriever = BM25Retriever.from_texts(documents, k=10)
 
-def get_rag_chain(retriever):
-    """Builds and returns a RAG chain."""
+    def get_combined_results(query):
+        bm25_docs = bm25_retriever.invoke(query)
+        chroma_docs = chroma_retriever.invoke(query)
+        all_docs = bm25_docs + chroma_docs
+        seen = set()
+        unique_docs = []
+        for doc in all_docs:
+            if doc.page_content not in seen:
+                seen.add(doc.page_content)
+                unique_docs.append(doc)
+
+        # Simple manual reranking
+        return [Document(page_content=doc.page_content) for doc in unique_docs[:5]]
+
+    return get_combined_results
+
+def get_rag_chain(retriever_fn):
+    """Builds and returns a RAG chain and the llm."""
     template = """Answer the question based only on the following context:
     {context}
 
     Question: {question}
     """
     prompt = ChatPromptTemplate.from_template(template)
-    model = ChatGoogleGenerativeAI(model="gemini-1.0-pro")
 
-    return (
-        {"context": retriever, "question": RunnablePassthrough()}
+    model = CustomMockLLM()
+
+    chain = (
+        {"context": retriever_fn, "question": RunnablePassthrough()}
         | prompt
         | model
         | StrOutputParser()
     )
+    return chain, model
 
 if __name__ == "__main__":
-    if "GOOGLE_API_KEY" not in os.environ:
-        print("Please set the GOOGLE_API_KEY environment variable.")
-    else:
-        bge_embeddings = get_bge_embeddings()
-        chroma_retriever = get_chroma_retriever(embeddings=bge_embeddings)
-        rag_chain = get_rag_chain(chroma_retriever)
-        response = rag_chain.invoke("What is the capital of France?")
-        print(response)
+    with open("evaluation_data.json", "r") as f:
+        data = json.load(f)
+    documents = [item["fact"] for item in data]
+
+    bge_embeddings = get_bge_embeddings()
+    hybrid_retriever = get_hybrid_retriever(bge_embeddings, documents)
+
+    rag_chain, llm = get_rag_chain(hybrid_retriever)
+
+    response = rag_chain.invoke("What is Smith Inc known for?")
+    print(response)

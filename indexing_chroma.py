@@ -1,23 +1,15 @@
 import json
 import chromadb
-from langchain_community.embeddings import HuggingFaceBgeEmbeddings
+from utils import get_bge_embeddings
 
 def load_chunked_documents(filepath="chunked_documents.json"):
     """Loads chunked documents from a JSON file."""
     with open(filepath, "r") as f:
         return json.load(f)
 
-def get_bge_embeddings(model_name="BAAI/bge-base-en-v1.5", model_kwargs={'device': 'cpu'}, encode_kwargs={'normalize_embeddings': True}):
-    """Initializes and returns BGE embeddings from HuggingFace."""
-    return HuggingFaceBgeEmbeddings(
-        model_name=model_name,
-        model_kwargs=model_kwargs,
-        encode_kwargs=encode_kwargs
-    )
-
 def create_chroma_collection(chunks, embeddings):
     """Creates a ChromaDB collection and adds documents and embeddings."""
-    client = chromadb.Client()
+    client = chromadb.PersistentClient(path="chroma_db")
     collection = client.get_or_create_collection("rag_collection")
     collection.add(
         documents=chunks,

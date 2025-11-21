@@ -1,9 +1,14 @@
 langchain
 chromadb
-cohere
 ragas
 rank_bm25
 sentence-transformers
 Faker
 tiktoken
 langchain-google-genai
+datasets
+pandas
+langchain-community
+langchain-chroma
+langchain-text-splitters
+cohere
