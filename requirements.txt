@@ -11,4 +11,3 @@ pandas
 langchain-community
 langchain-chroma
 langchain-text-splitters
-cohere

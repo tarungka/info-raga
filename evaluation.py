@@ -5,6 +5,7 @@ from rag_chain import get_rag_chain, get_hybrid_retriever
 from utils import get_bge_embeddings
 import pandas as pd
 import json
+from langchain_community.retrievers import BM25Retriever
 
 def create_evaluation_dataset():
     """Creates a golden dataset for evaluation."""
@@ -43,7 +44,8 @@ if __name__ == "__main__":
         data = json.load(f)
     documents = [item["fact"] for item in data]
 
-    hybrid_retriever = get_hybrid_retriever(bge_embeddings, documents)
+    bm25_retriever = BM25Retriever.from_texts(documents, k=10)
+    hybrid_retriever = get_hybrid_retriever(bge_embeddings, documents, bm25_retriever)
     rag_chain, llm = get_rag_chain(hybrid_retriever)
     evaluation_dataset = create_evaluation_dataset()
     evaluation_dataset = prepare_for_evaluation(evaluation_dataset, rag_chain, hybrid_retriever)

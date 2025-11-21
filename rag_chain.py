@@ -10,7 +10,7 @@ import os
 import json
 from langchain_core.documents import Document
 
-def get_hybrid_retriever(embeddings, documents):
+def get_hybrid_retriever(embeddings, documents, bm25_retriever):
     """Creates a hybrid retriever that combines BM25 and Chroma."""
 
     client = chromadb.PersistentClient(path="chroma_db")
@@ -20,8 +20,10 @@ def get_hybrid_retriever(embeddings, documents):
         embedding_function=embeddings
     )
     chroma_retriever = vectorstore.as_retriever(search_kwargs={"k": 10})
-    bm25_retriever = BM25Retriever.from_texts(documents, k=10)
 
+    # This is a manual workaround for hybrid search, implemented due to environment
+    # issues preventing the use of LangChain's EnsembleRetriever. The ideal
+    # solution is to replace this with `langchain.retrievers.EnsembleRetriever`.
     def get_combined_results(query):
         bm25_docs = bm25_retriever.invoke(query)
         chroma_docs = chroma_retriever.invoke(query)
@@ -63,7 +65,8 @@ if __name__ == "__main__":
     documents = [item["fact"] for item in data]
 
     bge_embeddings = get_bge_embeddings()
-    hybrid_retriever = get_hybrid_retriever(bge_embeddings, documents)
+    bm25_retriever = BM25Retriever.from_texts(documents, k=10)
+    hybrid_retriever = get_hybrid_retriever(bge_embeddings, documents, bm25_retriever)
 
     rag_chain, llm = get_rag_chain(hybrid_retriever)
 

@@ -141,4 +141,5 @@ cython_debug/
 chroma_db/
 
 # Data files
-*.json
+chunked_documents.json
+evaluation_data.json
