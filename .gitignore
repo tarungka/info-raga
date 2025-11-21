@@ -138,7 +138,7 @@ cython_debug/
 .vscode/
 
 # Database files
-chroma_db/
+faiss_index/
 
 # Data files
 chunked_documents.json

@@ -1,5 +1,4 @@
-import chromadb
-from langchain_chroma import Chroma
+from langchain_community.vectorstores import FAISS
 from utils import get_bge_embeddings
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.runnables import RunnablePassthrough
@@ -11,23 +10,18 @@ import json
 from langchain_core.documents import Document
 
 def get_hybrid_retriever(embeddings, documents, bm25_retriever):
-    """Creates a hybrid retriever that combines BM25 and Chroma."""
+    """Creates a hybrid retriever that combines BM25 and FAISS."""
 
-    client = chromadb.PersistentClient(path="chroma_db")
-    vectorstore = Chroma(
-        client=client,
-        collection_name="rag_collection",
-        embedding_function=embeddings
-    )
-    chroma_retriever = vectorstore.as_retriever(search_kwargs={"k": 10})
+    vectorstore = FAISS.load_local("faiss_index", embeddings, allow_dangerous_deserialization=True)
+    faiss_retriever = vectorstore.as_retriever(search_kwargs={"k": 10})
 
     # This is a manual workaround for hybrid search, implemented due to environment
     # issues preventing the use of LangChain's EnsembleRetriever. The ideal
     # solution is to replace this with `langchain.retrievers.EnsembleRetriever`.
     def get_combined_results(query):
         bm25_docs = bm25_retriever.invoke(query)
-        chroma_docs = chroma_retriever.invoke(query)
-        all_docs = bm25_docs + chroma_docs
+        faiss_docs = faiss_retriever.invoke(query)
+        all_docs = bm25_docs + faiss_docs
         seen = set()
         unique_docs = []
         for doc in all_docs:

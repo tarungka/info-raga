@@ -1,5 +1,6 @@
 langchain
-chromadb
+faiss-cpu
+cohere
 ragas
 rank_bm25
 sentence-transformers
@@ -9,5 +10,4 @@ langchain-google-genai
 datasets
 pandas
 langchain-community
-langchain-chroma
 langchain-text-splitters
